@@ -33,3 +33,4 @@ await build({
 for (const entry of ["index", "batch"]) {
   copyFileSync(file("src/" + entry + ".d.ts"), file("dist/" + entry + ".d.ts"));
 }
+await import("./zh-build.mjs");

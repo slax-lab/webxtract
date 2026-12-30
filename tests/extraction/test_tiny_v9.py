@@ -18,8 +18,15 @@ BODY = "".join(
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_rejects_invalid_or_oversized_inputs() -> None:
-    for bad in ("", None, "https://example.com", "<html>" + "a" * 10_485_760):
+def test_large_inline_resources_keep_article_text() -> None:
+    story = (REPO_ROOT / 'examples/article.html').read_text()
+    large = story.replace('</head>', '<script>' + 'a' * 10_485_760 + '</script></head>')
+    assert len(large) > 10_485_760
+    assert extract(large).body_text == extract(story).body_text
+
+
+def test_rejects_invalid_inputs() -> None:
+    for bad in ("", None, "https://example.com"):
         with pytest.raises(ExtractError):
             extract(bad)  # type: ignore[arg-type]
 

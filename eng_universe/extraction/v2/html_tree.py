@@ -568,7 +568,10 @@ def _compute_element_context(
             is_hidden = True
         else:
             style = attrs.get("style", "")
-            if style and _HIDDEN_STYLE_RE.search(style):
+            if style and _HIDDEN_STYLE_RE.search(style) and not (
+                attrs.get("id") == "js_content"
+                and not re.search(r"display\s*:\s*none", style, re.I)
+            ):
                 is_hidden = True
 
     chrome_flags = parent_ctx.chrome_class_flags

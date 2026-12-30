@@ -13,7 +13,6 @@ from webxtract._tiny import ExtractedArticle, TinyModel, extract_with_tiny
 
 __version__ = "0.0.2"
 model_version = f"webxtract-{__version__}"
-_MAX_INPUT_BYTES = 10 * 1024 * 1024
 _HTML_TAG_RE = re.compile(r"<[a-zA-Z][^>]*>")
 _DEFAULT_TINY_WEIGHTS = Path(__file__).resolve().parent / "tiny.bin"
 
@@ -28,7 +27,7 @@ __all__ = [
 
 
 class ExtractError(ValueError):
-    """Structured error raised on invalid, empty, oversized, or non-HTML input."""
+    """Structured error raised on invalid, empty or non-HTML input."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -45,8 +44,6 @@ def _validate_html(html: Any) -> str:
         raise ExtractError("invalidInput", "html must be a string")
     if not html.strip():
         raise ExtractError("emptyInput", "html is empty")
-    if len(html.encode("utf-8")) > _MAX_INPUT_BYTES:
-        raise ExtractError("inputTooLarge", "html exceeds the 10 MB limit")
     if not _HTML_TAG_RE.search(html):
         raise ExtractError("parseError", "HTML has no usable DOM elements")
     return html

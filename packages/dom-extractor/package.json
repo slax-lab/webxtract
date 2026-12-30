@@ -40,6 +40,11 @@
       "browser": "./dist/browser.js",
       "import": "./dist/index.js"
     },
+    "./zh": {
+      "types": "./dist/zh/index.d.ts",
+      "browser": "./dist/zh/browser.js",
+      "import": "./dist/zh/index.js"
+    },
     "./schema.json": "./schema.json",
     "./batch": {
       "types": "./dist/batch.d.ts",
@@ -52,6 +57,8 @@
     "dist/browser.js",
     "dist/batch.js",
     "dist/batch.d.ts",
+    "dist/zh",
+    "zh.schema.json",
     "schema.json",
     "THIRD_PARTY_LICENSES.txt",
     "LICENSE"
