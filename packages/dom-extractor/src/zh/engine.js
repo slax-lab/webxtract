@@ -1,6 +1,7 @@
 import { trimPage } from "./prune.js";
 import { validateYmd } from "./dates.js";
 import { selectReferences } from "./references.js";
+import { renderRich } from "./rich.js";
 import { looksLikeIndex, protectBody, restoreGaps, threadBody } from "./zh-context.js";
 import { recoverBody } from "./zh-recovery.js";
 import { refineBody } from "./zh-refine.js";
@@ -552,6 +553,14 @@ export function extractWithBundle(html, bundle, options = {}) {
       out.bylineConfidence = out.authorPresence = round4(candidate.confidence);
       for (const i of candidate.indices) authorBlockIdxSet.add(i);
     }
+  }
+  if (options?.rich) {
+    const rendered = renderRich(view, keptIndices, bodyText, linkBase || url || null);
+    out.html = rendered.html;
+    out.markdown = rendered.markdown;
+    out.images = rendered.images;
+    out.codeBlocks = rendered.codeBlocks;
+    out.wordCount = rendered.wordCount;
   }
   if (options?.trace) {
     const bodyIdxSet = new Set(keptIndices);

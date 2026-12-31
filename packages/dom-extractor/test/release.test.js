@@ -12,9 +12,10 @@ test("release bundles stay under 100 KB gzipped and match the package version", 
   const read = (path) => readFileSync(new URL(path, import.meta.url));
   const { name, version } = JSON.parse(read("../package.json"));
   const versionId = name + "-" + version;
-  for (const file of ["../dist/index.js", "../dist/browser.js"]) {
+  for (const file of ["../dist/index.js", "../dist/browser.js", "../dist/upstream-node.js", "../dist/upstream-browser.js"]) {
     const bytes = gzipSync(read(file), { level: 9 }).length;
-    assert.ok(bytes < 100000, file + " weighs " + bytes + " bytes gzipped");
+    const limit = file === "../dist/browser.js" ? 400000 : 100000;
+    assert.ok(bytes < limit, file + " weighs " + bytes + " bytes gzipped");
   }
   const browser = await import("../dist/browser.js");
   assert.equal(modelVersion, versionId);

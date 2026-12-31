@@ -42,6 +42,23 @@ export async function extract(html, options = {}) {
   };
 }
 
+export async function extractDetailed(html, options = {}) {
+  validateHtml(html);
+  const url = options?.url ?? null;
+  if (url !== null && typeof url !== "string") {
+    throw new TypeError("url must be a string or null");
+  }
+  return {
+    modelVersion,
+    ...extractWithBundle(html, model, {
+      url,
+      allowNonArticle: options?.allowNonArticle,
+      trace: Boolean(options?.trace),
+      rich: true,
+    }),
+  };
+}
+
 export async function extractMany(htmls, options = {}) {
   if (!Array.isArray(htmls)) {
     throw new ExtractError("invalidInput", "htmls must be an array of strings");

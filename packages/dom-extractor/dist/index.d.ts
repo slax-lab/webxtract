@@ -26,6 +26,9 @@ export interface ExtractionResult {
   bodyText: string | null;
   bodyConfidence: number;
   bodyBlockIds: number[];
+  /** Reference and inline links selected on Chinese pages. */
+  references?: Array<{ url: string; text: string; blockId: number }>;
+  inlineLinks?: Array<{ url: string; text: string; blockId: number }>;
 }
 
 /** Experimental. HTML and Markdown are untrusted page content. */

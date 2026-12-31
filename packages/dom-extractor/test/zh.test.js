@@ -965,3 +965,70 @@ An earlier note that belongs in the essay.</pre>
   assert.match(r.bodyText, /experiment 9/);
   assert.match(r.bodyText, /An earlier note/);
 });
+
+test('default entry uses the Chinese body model and returns clean rich content', async () => {
+  const html = `<html lang="zh-CN"><head><title>闭包测试</title></head><body><article>
+    <h1>闭包测试</h1>
+    <p>闭包是由函数和函数周围状态组合而成的，开头定义不能被删掉。</p>
+    <h2>词法作用域</h2>
+    <p>注意下面的示例代码：</p>
+    <pre><code class="language-js">function init() { return 1; }</code></pre>
+    <p>这段解释说明代码如何工作，以及为什么开头内容非常重要。</p>
+    <p>最后一段继续补充细节，确保正文长度足够被模型识别为文章内容。</p>
+  </article></body></html>`;
+  const url = "https://example.org/zh/closure";
+  const node = await import("../dist/index.js");
+  const browser = await import("../dist/browser.js");
+  for (const api of [node, browser]) {
+    const r = await api.extract(html, { url, formats: ["html", "text", "markdown"] });
+    assert.match(r.bodyText, /开头定义不能被删掉/);
+    assert.match(r.bodyText, /词法作用域/);
+    assert.match(r.bodyText, /function init/);
+    assert.match(r.html, /<h2>词法作用域<\/h2>/);
+    assert.match(r.markdown, /```js\nfunction init/);
+    assert.equal(r.codeBlocks.length, 1);
+  }
+});
+
+test('main entry upgrades a Chinese page only when the upstream body loses its lead', async () => {
+  const { createMainExtractor } = await import("../src/main-common.js");
+  class FakeError extends Error { constructor(code, message) { super(message); this.code = code; } }
+  const baseBody = "第二段开始解释代码的行为和返回值，并继续说明后面的实践方法。";
+  const head = "闭包是由函数以及声明该函数的词法环境组合而成的，理解这个定义需要先看作用域、变量绑定和函数对象之间的关系，然后再看函数在创建时如何捕获外部环境，以及闭包为什么在异步回调和事件处理里非常常见，";
+  const base = {
+    ExtractError: FakeError,
+    modelVersion: "webxtract-0.0.7",
+    async extract(html, options) {
+      const out = { modelVersion: "webxtract-0.0.7", bodyText: baseBody };
+      if (options?.formats?.includes("html")) out.html = `<p>${baseBody}</p>`;
+      if (options?.formats?.includes("markdown")) out.markdown = baseBody;
+      return out;
+    },
+    async extractMany() { throw Error("unused"); },
+  };
+  const zh = {
+    async extractDetailed() {
+      return {
+        modelVersion: "webxtract-0.0.7",
+        bodyText: head + baseBody,
+        html: `<p>${head}</p><p>${baseBody}</p>`,
+        markdown: head + "\n\n" + baseBody,
+        bodyBlockIds: [0, 1],
+        bodyConfidence: 0.9,
+        references: [],
+        inlineLinks: [{ url: "https://example.org/ref", text: "参考", blockId: 1 }],
+        images: [],
+        codeBlocks: [],
+        wordCount: 30,
+      };
+    },
+  };
+  const main = createMainExtractor(base, zh);
+  const html = `<html lang="zh-CN"><body><p>${head}${baseBody}</p></body></html>`;
+  const r = await main.extract(html, { url: "https://example.org/a", formats: ["html", "text", "markdown"] });
+  assert.equal(r.bodyText, head + baseBody);
+  assert.match(r.html, new RegExp(head.slice(0, 12)));
+  assert.match(r.markdown, new RegExp(head.slice(0, 12)));
+  assert.deepEqual(r.bodyBlockIds, [0, 1]);
+  assert.equal(r.inlineLinks.length, 1);
+});

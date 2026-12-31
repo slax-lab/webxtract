@@ -59,4 +59,52 @@ await build({
   outfile: file("dist/zh/batch.js"),
   platform: "node", target: "node20", format: "esm", minify: true,
 });
+
+// Default Node entry: keep the upstream rich extractor and route Chinese
+// pages through the standalone zh engine. Upstream and zh stay as external
+// siblings in dist/.
+await build({
+  entryPoints: [file("src/main-node.js")],
+  outfile: file("dist/index.js"),
+  bundle: true,
+  platform: "node",
+  target: "node20",
+  format: "esm",
+  minify: true,
+  charset: "utf8",
+  legalComments: "none",
+  plugins: [{
+    name: "main-external",
+    setup(b) {
+      b.onResolve({ filter: /upstream-node\.js$/ }, () => ({ path: "./upstream-node.js", external: true }));
+      b.onResolve({ filter: /^\.\/zh\/index\.js$/ }, () => ({ path: "./zh/index.js", external: true }));
+    },
+  }],
+});
+
+// Default browser entry: bundle both engines and embed the Chinese weights
+// so a single self-contained module also works in Workers without fetch.
+const browserMain = await build({
+  entryPoints: [file("src/main-browser.js")],
+  outfile: file("dist/browser.js"),
+  bundle: true,
+  platform: "browser",
+  target: "es2022",
+  format: "esm",
+  minify: true,
+  write: false,
+  charset: "utf8",
+  legalComments: "none",
+  loader: { ".bin": "binary" },
+  define: { __WEBXTRACT_VERSION__: JSON.stringify(name + "-" + version) },
+  alias,
+  plugins: [compactEntities, {
+    name: "browser-compact",
+    setup(b) {
+      b.onResolve({ filter: /^\.\/compact\.js$/ }, () => ({ path: file("src/zh/compact-browser.js") }));
+    },
+  }],
+});
+writeFileSync(file("dist/browser.js"), browserMain.outputFiles[0].contents);
+console.log("dist/browser.js", gzipSync(browserMain.outputFiles[0].contents, { level: 9 }).length, "bytes gzipped (with zh weights)");
 copyFileSync(file("src/zh/batch.d.ts"), file("dist/zh/batch.d.ts"));

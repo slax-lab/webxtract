@@ -13,10 +13,10 @@ mkdirSync(file("dist"), { recursive: true });
 // rebuilding the model need the private, unspecialized training checkpoint.
 if (existsSync(file("research/v10/weights.js"))) {
   await import("../research/v10/build.mjs");
-  copyFileSync(file("research/v10/build/node.mjs"), file("dist/index.js"));
-  copyFileSync(file("research/v10/build/browser.mjs"), file("dist/browser.js"));
+  copyFileSync(file("research/v10/build/node.mjs"), file("dist/upstream-node.js"));
+  copyFileSync(file("research/v10/build/browser.mjs"), file("dist/upstream-browser.js"));
 }
-for (const entry of ["index", "browser"]) {
+for (const entry of ["upstream-node", "upstream-browser"]) {
   const path = "dist/" + entry + ".js";
   const js = readFileSync(file(path));
   const bytes = gzipSync(js, { level: 9 }).length;
